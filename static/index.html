@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Çizgi Roman & Video Kitaplığı</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --surface: #16181f;
+      --surface-2: #1f222c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #7c5cff;
+      --accent-2: #9b84ff;
+      --hud-bg: rgba(14, 15, 20, 0.88);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+
+    /* Library View */
+    .library {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.28);
+    }
+
+    .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+
+    .actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .btn:hover { background: #272b37; border-color: rgba(255,255,255,0.16); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary { background: var(--accent); border-color: transparent; color: #fff; }
+    .btn-primary:hover { background: var(--accent-2); border-color: transparent; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(124, 92, 255, 0.55);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .cover-wrap {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: #111319;
+      overflow: hidden;
+    }
+
+    .cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .video-cover-placeholder {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 40%, #262244 0%, #12131a 75%);
+      font-size: 46px;
+    }
+
+    .badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(12, 13, 16, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+
+    .badge-left {
+      right: auto;
+      left: 8px;
+      background: rgba(124, 92, 255, 0.88);
+    }
+
+    .progress-bar-mini {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .progress-bar-mini > div { height: 100%; background: var(--accent); }
+
+    .card-body { padding: 12px; }
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 600;
+      margin: 0 0 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 20px;
+      background: var(--surface);
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      color: var(--muted);
+    }
+
+    /* Comic Reader View */
+    .reader {
+      position: fixed;
+      inset: 0;
+      background: #050507;
+      display: none;
+      flex-direction: column;
+      z-index: 50;
+    }
+    .reader.active { display: flex; }
+
+    .hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      z-index: 70;
+      background: var(--hud-bg);
+      backdrop-filter: blur(14px);
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .hud-top {
+      top: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-bottom {
+      bottom: 0;
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .reader.hud-hidden .hud-top { transform: translateY(-110%); opacity: 0; pointer-events: none; }
+    .reader.hud-hidden .hud-bottom { transform: translateY(110%); opacity: 0; pointer-events: none; }
+
+    .hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .reader-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 9px;
+      padding: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .pill {
+      background: transparent;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 11px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .scrubber-row { display: flex; align-items: center; gap: 12px; }
+    .scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .page-indicator { font-size: 0.85rem; font-variant-numeric: tabular-nums; min-width: 72px; text-align: center; }
+
+    .stage { flex: 1; width: 100%; height: 100%; overflow: auto; position: relative; user-select: none; }
+    .stage-single { display: flex; align-items: center; justify-content: center; min-height: 100%; }
+    .stage-single.fit-screen img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
+    .stage-single.fit-width img { width: 100%; max-width: 960px; height: auto; }
+    .stage-single.fit-original img { max-width: none; max-height: none; }
+
+    .stage-double { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 100%; padding: 12px; }
+    .stage-double img { max-width: calc(50vw - 16px); max-height: calc(100vh - 24px); object-fit: contain; }
+
+    .stage-webtoon { display: flex; flex-direction: column; align-items: center; padding: 0 0 60px; }
+    .stage-webtoon img { display: block; width: 100%; max-width: 920px; height: auto; }
+    .stage-webtoon.fit-screen img { max-width: 720px; }
+    .stage-webtoon.fit-original img { max-width: none; width: auto; }
+
+    .tap-zones {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      grid-template-columns: 28% 44% 28%;
+      pointer-events: none;
+    }
+    .reader.mode-single .tap-zones,
+    .reader.mode-double .tap-zones { pointer-events: auto; }
+    .tap-zone { height: 100%; }
+
+    /* Drawer */
+    .drawer {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: min(360px, 90vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 80;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+    .drawer-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+    .thumb-item {
+      display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+      border-radius: 10px; background: var(--surface-2); border: 1px solid transparent; cursor: pointer;
+    }
+    .thumb-item.active { border-color: var(--accent); background: rgba(124, 92, 255, 0.14); }
+    .thumb-item img { width: 44px; height: 58px; object-fit: cover; border-radius: 6px; background: #000; flex-shrink: 0; }
+    .thumb-info { flex: 1; min-width: 0; }
+    .thumb-num { font-size: 0.85rem; font-weight: 600; }
+    .thumb-name { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reorder-btns { display: flex; flex-direction: column; gap: 4px; }
+    .mini-btn { background: rgba(255,255,255,0.08); border: none; border-radius: 5px; padding: 2px 7px; cursor: pointer; font-size: 0.75rem; }
+    .mini-btn:hover { background: rgba(255,255,255,0.18); }
+
+    /* Video Player View */
+    .video-view {
+      position: fixed;
+      inset: 0;
+      background: #07080b;
+      display: none;
+      flex-direction: column;
+      z-index: 55;
+    }
+    .video-view.active { display: flex; }
+
+    .video-header {
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .video-main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .video-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .video-stage video {
+      width: 100%;
+      height: 100%;
+      max-height: calc(100vh - 110px);
+      outline: none;
+      background: #000;
+      border-radius: 8px;
+    }
+
+    .video-playlist {
+      width: 300px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .video-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .video-item.active { border-color: var(--accent); background: rgba(124, 92, 255, 0.16); }
+    .video-item-name { font-size: 0.86rem; font-weight: 500; word-break: break-word; }
+    .video-item-size { font-size: 0.74rem; color: var(--muted); }
+
+    @media (max-width: 860px) {
+      .video-main { flex-direction: column; }
+      .video-playlist { width: 100%; max-height: 210px; border-left: none; border-top: 1px solid var(--border); }
+      .video-stage video { max-height: 55vh; }
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      place-items: center;
+      z-index: 90;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: min(480px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h2 { margin: 0; font-size: 1.1rem; }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .field input[type="text"] {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; outline: none;
+    }
+    .field input[type="text"]:focus { border-color: var(--accent); }
+    .dropzone {
+      border: 2px dashed rgba(255,255,255,0.18); border-radius: 12px;
+      padding: 22px 14px; text-align: center; color: var(--muted); font-size: 0.88rem; cursor: pointer;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(124,92,255,0.08); }
+
+    @media (max-width: 720px) {
+      .hide-sm { display: none !important; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LIBRARY -->
+  <div class="library" id="libraryView">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">📖</div>
+        <div>
+          <h1>Çizgi Roman & Video Kitaplığı</h1>
+          <p id="libSubtitle">Yerel ağ arşivi yükleniyor...</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="loadComics()">↻ Yenile</button>
+        <button class="btn btn-primary" onclick="openUploadModal()">+ Dosya Ekle</button>
+      </div>
+    </div>
+
+    <div class="grid" id="comicsGrid"></div>
+  </div>
+
+  <!-- COMIC READER -->
+  <div class="reader mode-single" id="readerView">
+    <div class="hud hud-top">
+      <div class="hud-left">
+        <button class="icon-btn" onclick="closeReader()" title="Kitaplığa Dön (Esc)">← Kitaplık</button>
+        <span class="reader-title" id="readerTitle">Başlık</span>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn" id="switchToVideoBtn" style="display:none" onclick="switchComicToVideo()">🎬 Videolar</button>
+        <div class="pill-group" title="Okuma Modu">
+          <button class="pill active" data-mode="single" onclick="setMode('single')">Tek</button>
+          <button class="pill" data-mode="webtoon" onclick="setMode('webtoon')">Webtoon</button>
+          <button class="pill hide-sm" data-mode="double" onclick="setMode('double')">Çift</button>
+        </div>
+        <div class="pill-group hide-sm" title="Sığdırma">
+          <button class="pill active" data-fit="fit-screen" onclick="setFit('fit-screen')">Ekran</button>
+          <button class="pill" data-fit="fit-width" onclick="setFit('fit-width')">Genişlik</button>
+          <button class="pill" data-fit="fit-original" onclick="setFit('fit-original')">1:1</button>
+        </div>
+        <button class="icon-btn" onclick="toggleDrawer()">Sayfalar</button>
+        <button class="icon-btn hide-sm" onclick="toggleFullscreen()" title="Tam Ekran (F)">⛶</button>
+      </div>
+    </div>
+
+    <div class="tap-zones" id="tapZones">
+      <div class="tap-zone" onclick="prevPage()"></div>
+      <div class="tap-zone" onclick="toggleHud()"></div>
+      <div class="tap-zone" onclick="nextPage()"></div>
+    </div>
+
+    <div class="stage" id="stage"></div>
+
+    <div class="hud hud-bottom">
+      <div class="scrubber-row">
+        <button class="icon-btn" onclick="prevPage()">◀</button>
+        <input type="range" class="scrubber" id="pageScrubber" min="0" max="0" value="0" oninput="goToPage(Number(this.value))" />
+        <button class="icon-btn" onclick="nextPage()">▶</button>
+        <div class="page-indicator" id="pageIndicator">1 / 1</div>
+      </div>
+    </div>
+
+    <div class="drawer" id="pageDrawer">
+      <div class="drawer-header">
+        <span>Sayfalar</span>
+        <div style="display:flex;gap:6px;">
+          <button class="icon-btn" id="reorderToggleBtn" onclick="toggleReorder()">Sırala</button>
+          <button class="icon-btn" onclick="toggleDrawer()">✕</button>
+        </div>
+      </div>
+      <div class="drawer-list" id="drawerList"></div>
+    </div>
+  </div>
+
+  <!-- VIDEO PLAYER -->
+  <div class="video-view" id="videoView">
+    <div class="video-header">
+      <div class="hud-left">
+        <button class="icon-btn" onclick="closeVideoPlayer()">← Kitaplık</button>
+        <span class="reader-title" id="videoTitle">Video</span>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn" id="switchToComicBtn" style="display:none" onclick="switchVideoToComic()">📖 Sayfalar</button>
+        <select class="icon-btn" id="speedSelect" onchange="setPlaybackSpeed(this.value)">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+        <button class="icon-btn" id="prevVidBtn" onclick="playVideoDelta(-1)">◀ Önceki</button>
+        <button class="icon-btn" id="nextVidBtn" onclick="playVideoDelta(1)">Sonraki ▶</button>
+      </div>
+    </div>
+
+    <div class="video-main">
+      <div class="video-stage">
+        <video id="videoEl" controls playsinline preload="metadata"></video>
+      </div>
+      <div class="video-playlist" id="videoPlaylist"></div>
+    </div>
+  </div>
+
+  <!-- UPLOAD MODAL -->
+  <div class="modal-backdrop" id="uploadModal">
+    <div class="modal">
+      <h2>Çizgi Roman veya Video Yükle</h2>
+      <div class="field">
+        <label for="uploadTitle">Klasör / Başlık Adı</label>
+        <input type="text" id="uploadTitle" placeholder="Örn: Bölüm 1 veya Videolar" />
+      </div>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        Görsel (.jpg, .png, .webp), Video (.mp4, .webm, .mov, .mkv) veya .zip / .cbz sürükleyin ya da tıklayın
+        <input type="file" id="fileInput" multiple accept="image/*,video/*,.zip,.cbz,.mkv" style="display:none" onchange="handleFiles(this.files)" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
+        <button class="btn" onclick="document.getElementById('folderInput').click()">📁 Klasör Seç</button>
+        <input type="file" id="folderInput" webkitdirectory multiple style="display:none" onchange="handleFolder(this.files)" />
+        <button class="btn" onclick="closeUploadModal()">İptal</button>
+      </div>
+      <div id="uploadStatus" style="font-size:0.84rem;color:var(--muted);"></div>
+    </div>
+  </div>
+
+  <script>
+    let comics = [];
+    let currentComic = null;
+    let currentComicIdx = -1;
+    let currentPage = 0;
+    let currentVideoIdx = 0;
+    let mode = localStorage.getItem("reader_mode") || "single";
+    let fit = localStorage.getItem("reader_fit") || "fit-screen";
+    let reorderMode = false;
+    let observer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    async function loadComics() {
+      const res = await fetch("/api/comics");
+      const data = await res.json();
+      comics = data.comics || [];
+      $("libSubtitle").textContent = `${comics.length} içerik • ${data.comics_dir}`;
+      renderLibrary();
+    }
+
+    function getSavedPage(rawId) {
+      const val = localStorage.getItem(`progress:${rawId}`);
+      return val ? Math.max(0, parseInt(val, 10) || 0) : 0;
+    }
+
+    function savePage(rawId, page) {
+      localStorage.setItem(`progress:${rawId}`, String(page));
+    }
+
+    function formatSize(bytes) {
+      if (!bytes) return "";
+      const mb = bytes / (1024 * 1024);
+      return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb.toFixed(1)} MB`;
+    }
+
+    function renderLibrary() {
+      const grid = $("comicsGrid");
+      if (!comics.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+          Henüz içerik yok.<br/>Sağ üstteki <b>+ Dosya Ekle</b> butonundan görsel, video veya zip yükleyebilirsiniz.
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = comics.map((c, idx) => {
+        const hasPages = c.page_count > 0;
+        const hasVideos = c.video_count > 0;
+        const saved = hasPages ? Math.min(getSavedPage(c.raw_id), c.page_count - 1) : 0;
+        const pct = hasPages ? Math.round(((saved + 1) / c.page_count) * 100) : 0;
+
+        let badgeText = `${c.page_count} sayfa`;
+        if (hasVideos && !hasPages) badgeText = c.video_count === 1 ? "🎬 Video" : `🎬 ${c.video_count} video`;
+        else if (hasVideos && hasPages) badgeText = `${c.page_count} syf • ${c.video_count} vid`;
+
+        const coverHtml = c.cover_url
+          ? `<img src="${c.cover_url}" loading="lazy" alt="${escapeHtml(c.title)}" />`
+          : `<div class="video-cover-placeholder">🎬</div>`;
+
+        const kindLabel = c.kind === "archive" ? "Arşiv" : (c.kind === "video" ? "Video" : (c.kind === "mixed" ? "Karma" : "Klasör"));
+
+        return `
+          <div class="card" onclick="openItem(${idx})">
+            <div class="cover-wrap">
+              ${coverHtml}
+              ${hasVideos ? `<span class="badge badge-left">🎬</span>` : ""}
+              <span class="badge">${badgeText}</span>
+              ${hasPages ? `<div class="progress-bar-mini"><div style="width:${saved > 0 ? pct : 0}%"></div></div>` : ""}
+            </div>
+            <div class="card-body">
+              <div class="card-title" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</div>
+              <div class="card-meta">
+                <span>${kindLabel}</span>
+                <span>${hasPages && saved > 0 ? `Sayfa ${saved + 1}` : (hasVideos ? "İzle" : "Yeni")}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openItem(idx) {
+      currentComicIdx = idx;
+      currentComic = comics[idx];
+      if (currentComic.page_count > 0) {
+        openComicReader();
+      } else if (currentComic.video_count > 0) {
+        openVideoPlayer(0);
+      }
+    }
+
+    function openComicReader() {
+      currentPage = Math.min(getSavedPage(currentComic.raw_id), currentComic.page_count - 1);
+      reorderMode = false;
+      $("reorderToggleBtn").style.display = currentComic.kind === "archive" ? "none" : "";
+      $("switchToVideoBtn").style.display = currentComic.video_count > 0 ? "" : "none";
+      $("readerTitle").textContent = currentComic.title;
+      $("readerView").classList.add("active");
+      $("readerView").classList.remove("hud-hidden");
+      document.body.style.overflow = "hidden";
+      applyModeAndFitUI();
+      renderStage();
+      renderDrawer();
+    }
+
+    function closeReader() {
+      if (observer) { observer.disconnect(); observer = null; }
+      $("readerView").classList.remove("active");
+      $("pageDrawer").classList.remove("open");
+      document.body.style.overflow = "";
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      renderLibrary();
+    }
+
+    function switchComicToVideo() {
+      closeReader();
+      openVideoPlayer(0);
+    }
+
+    function switchVideoToComic() {
+      closeVideoPlayer();
+      openComicReader();
+    }
+
+    // Video Player
+    function openVideoPlayer(vidIdx = 0) {
+      if (!currentComic || !currentComic.videos.length) return;
+      currentVideoIdx = Math.max(0, Math.min(currentComic.videos.length - 1, vidIdx));
+      $("switchToComicBtn").style.display = currentComic.page_count > 0 ? "" : "none";
+      $("videoView").classList.add("active");
+      document.body.style.overflow = "hidden";
+      loadActiveVideo();
+      renderVideoPlaylist();
+    }
+
+    function closeVideoPlayer() {
+      const v = $("videoEl");
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+      $("videoView").classList.remove("active");
+      document.body.style.overflow = "";
+    }
+
+    function loadActiveVideo() {
+      const vid = currentComic.videos[currentVideoIdx];
+      const v = $("videoEl");
+      $("videoTitle").textContent = `${currentComic.title} — ${vid.name}`;
+      $("prevVidBtn").disabled = currentVideoIdx <= 0;
+      $("nextVidBtn").disabled = currentVideoIdx >= currentComic.videos.length - 1;
+
+      const storageKey = `vidpos:${currentComic.raw_id}:${vid.name}`;
+      v.src = vid.url;
+      v.playbackRate = Number($("speedSelect").value) || 1;
+
+      v.onloadedmetadata = () => {
+        const savedTime = parseFloat(localStorage.getItem(storageKey) || "0");
+        if (savedTime > 3 && savedTime < v.duration - 3) {
+          v.currentTime = savedTime;
+        }
+        v.play().catch(() => {});
+      };
+
+      v.ontimeupdate = () => {
+        if (v.currentTime > 1) {
+          localStorage.setItem(storageKey, String(Math.floor(v.currentTime)));
+        }
+      };
+
+      v.onended = () => {
+        if (currentVideoIdx + 1 < currentComic.videos.length) {
+          playVideoDelta(1);
+        }
+      };
+
+      renderVideoPlaylist();
+    }
+
+    function playVideoDelta(delta) {
+      const next = currentVideoIdx + delta;
+      if (next >= 0 && next < currentComic.videos.length) {
+        currentVideoIdx = next;
+        loadActiveVideo();
+      }
+    }
+
+    function setPlaybackSpeed(val) {
+      $("videoEl").playbackRate = Number(val) || 1;
+    }
+
+    function renderVideoPlaylist() {
+      const list = $("videoPlaylist");
+      if (currentComic.videos.length <= 1) {
+        list.style.display = "none";
+        return;
+      }
+      list.style.display = "flex";
+      list.innerHTML = currentComic.videos.map((v, i) => `
+        <div class="video-item ${i === currentVideoIdx ? "active" : ""}" onclick="currentVideoIdx=${i};loadActiveVideo()">
+          <span>🎬</span>
+          <div style="min-width:0;flex:1;">
+            <div class="video-item-name">${escapeHtml(v.name)}</div>
+            <div class="video-item-size">${formatSize(v.size)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Comic Reader Logic
+    function setMode(newMode) {
+      mode = newMode;
+      localStorage.setItem("reader_mode", mode);
+      applyModeAndFitUI();
+      renderStage();
+    }
+
+    function setFit(newFit) {
+      fit = newFit;
+      localStorage.setItem("reader_fit", fit);
+      applyModeAndFitUI();
+      renderStage();
+    }
+
+    function applyModeAndFitUI() {
+      const rv = $("readerView");
+      rv.classList.remove("mode-single", "mode-webtoon", "mode-double");
+      rv.classList.add(`mode-${mode}`);
+      document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+      document.querySelectorAll("[data-fit]").forEach(b => b.classList.toggle("active", b.dataset.fit === fit));
+    }
+
+    function renderStage() {
+      if (!currentComic) return;
+      if (observer) { observer.disconnect(); observer = null; }
+      const stage = $("stage");
+      stage.scrollTop = 0;
+
+      if (mode === "webtoon") {
+        stage.innerHTML = `<div class="stage-webtoon ${fit}" onclick="toggleHud()">
+          ${currentComic.pages.map((p, i) => `<img data-idx="${i}" src="${p.url}" loading="lazy" alt="Sayfa ${i + 1}" />`).join("")}
+        </div>`;
+
+        observer = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              const idx = Number(e.target.dataset.idx);
+              currentPage = idx;
+              savePage(currentComic.raw_id, idx);
+              updatePageIndicator();
+            }
+          }
+        }, { root: stage, threshold: 0.35 });
+
+        stage.querySelectorAll("img").forEach(img => observer.observe(img));
+        const targetImg = stage.querySelector(`img[data-idx="${currentPage}"]`);
+        if (targetImg && currentPage > 0) setTimeout(() => targetImg.scrollIntoView({ behavior: "auto" }), 50);
+      } else if (mode === "double") {
+        const p1 = currentComic.pages[currentPage];
+        const p2 = currentComic.pages[currentPage + 1];
+        stage.innerHTML = `<div class="stage-double">
+          ${p1 ? `<img src="${p1.url}" alt="Sayfa ${currentPage + 1}" />` : ""}
+          ${p2 ? `<img src="${p2.url}" alt="Sayfa ${currentPage + 2}" />` : ""}
+        </div>`;
+      } else {
+        const p = currentComic.pages[currentPage];
+        stage.innerHTML = `<div class="stage-single ${fit}">
+          ${p ? `<img src="${p.url}" alt="Sayfa ${currentPage + 1}" />` : ""}
+        </div>`;
+      }
+
+      preloadAdjacent();
+      updatePageIndicator();
+    }
+
+    function preloadAdjacent() {
+      if (!currentComic || mode === "webtoon") return;
+      [currentPage + 1, currentPage + 2, currentPage - 1].forEach(i => {
+        if (i >= 0 && i < currentComic.page_count) {
+          const img = new Image();
+          img.src = currentComic.pages[i].url;
+        }
+      });
+    }
+
+    function updatePageIndicator() {
+      if (!currentComic) return;
+      $("pageScrubber").max = Math.max(0, currentComic.page_count - 1);
+      $("pageScrubber").value = currentPage;
+      $("pageIndicator").textContent = `${currentPage + 1} / ${currentComic.page_count}`;
+      document.querySelectorAll(".thumb-item").forEach((el, i) => {
+        el.classList.toggle("active", i === currentPage);
+      });
+    }
+
+    function goToPage(idx) {
+      if (!currentComic) return;
+      currentPage = Math.max(0, Math.min(currentComic.page_count - 1, idx));
+      savePage(currentComic.raw_id, currentPage);
+      if (mode === "webtoon") {
+        const img = $("stage").querySelector(`img[data-idx="${currentPage}"]`);
+        if (img) img.scrollIntoView({ behavior: "smooth" });
+        updatePageIndicator();
+      } else {
+        renderStage();
+      }
+    }
+
+    function nextPage() {
+      if (!currentComic) return;
+      const step = mode === "double" ? 2 : 1;
+      if (currentPage + step < currentComic.page_count) goToPage(currentPage + step);
+    }
+
+    function prevPage() {
+      if (!currentComic) return;
+      const step = mode === "double" ? 2 : 1;
+      if (currentPage - step >= 0) goToPage(currentPage - step);
+      else if (currentPage > 0) goToPage(0);
+    }
+
+    function toggleHud() { $("readerView").classList.toggle("hud-hidden"); }
+
+    function toggleDrawer() {
+      $("pageDrawer").classList.toggle("open");
+      if ($("pageDrawer").classList.contains("open")) renderDrawer();
+    }
+
+    function toggleReorder() {
+      reorderMode = !reorderMode;
+      $("reorderToggleBtn").textContent = reorderMode ? "Bitti" : "Sırala";
+      renderDrawer();
+    }
+
+    function renderDrawer() {
+      if (!currentComic) return;
+      $("drawerList").innerHTML = currentComic.pages.map((p, i) => `
+        <div class="thumb-item ${i === currentPage ? "active" : ""}" onclick="goToPage(${i})">
+          <img src="${p.url}" loading="lazy" alt="Sayfa ${i + 1}" />
+          <div class="thumb-info">
+            <div class="thumb-num">Sayfa ${i + 1}</div>
+            <div class="thumb-name">${escapeHtml(p.name)}</div>
+          </div>
+          ${reorderMode ? `
+            <div class="reorder-btns" onclick="event.stopPropagation()">
+              <button class="mini-btn" onclick="movePage(${i}, -1)">↑</button>
+              <button class="mini-btn" onclick="movePage(${i}, 1)">↓</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function movePage(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= currentComic.pages.length) return;
+      const arr = currentComic.pages;
+      [arr[index], arr[target]] = [arr[target], arr[index]];
+      const order = arr.map(p => p.name);
+      await fetch("/api/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ raw_id: currentComic.raw_id, order })
+      });
+      await loadComics();
+      const updated = comics.find(c => c.raw_id === currentComic.raw_id);
+      if (updated) currentComic = updated;
+      currentPage = target;
+      renderStage();
+      renderDrawer();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if ($("videoView").classList.contains("active")) {
+        const v = $("videoEl");
+        if (e.key === "Escape") closeVideoPlayer();
+        else if (e.key === "ArrowRight") { e.preventDefault(); v.currentTime += 10; }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 10); }
+        else if (e.key.toLowerCase() === "f") { v.requestFullscreen?.().catch(() => {}); }
+        return;
+      }
+      if (!$("readerView").classList.contains("active")) return;
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); nextPage(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); prevPage(); }
+      else if (e.key === "Escape") { closeReader(); }
+      else if (e.key.toLowerCase() === "f") { toggleFullscreen(); }
+    });
+
+    let touchStartX = 0, touchStartY = 0;
+    $("tapZones").addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }
+    }, { passive: true });
+    $("tapZones").addEventListener("touchend", (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) nextPage();
+        else prevPage();
+      }
+    }, { passive: true });
+
+    // Upload modal
+    function openUploadModal() { $("uploadStatus").textContent = ""; $("uploadModal").classList.add("open"); }
+    function closeUploadModal() { $("uploadModal").classList.remove("open"); }
+
+    const dz = $("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+    dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("drag"); handleFiles(e.dataTransfer.files); });
+
+    async function handleFolder(fileList) {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+      if (!$("uploadTitle").value.trim() && files[0].webkitRelativePath) {
+        $("uploadTitle").value = files[0].webkitRelativePath.split("/")[0];
+      }
+      await uploadFileList(files);
+    }
+
+    async function handleFiles(fileList) { await uploadFileList(Array.from(fileList)); }
+
+    async function uploadFileList(files) {
+      if (!files.length) return;
+      const comicName = $("uploadTitle").value.trim() || "Yeni Klasor";
+      const status = $("uploadStatus");
+      let done = 0;
+      for (const file of files) {
+        status.textContent = `Yükleniyor (${done + 1}/${files.length}): ${file.name}...`;
+        const url = `/api/upload?comic=${encodeURIComponent(comicName)}&filename=${encodeURIComponent(file.name)}`;
+        const res = await fetch(url, { method: "POST", body: file });
+        if (res.ok) done++;
+      }
+      status.textContent = `Tamamlandı: ${done} dosya yüklendi.`;
+      await loadComics();
+      setTimeout(closeUploadModal, 700);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    loadComics();
+  </script>
+</body>
+</html>
